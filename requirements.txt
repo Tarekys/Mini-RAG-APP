@@ -1,0 +1,9 @@
+pypdf2
+langchain
+langchain_groq
+python-dotenv
+multipart
+fastapi
+uvicorn[standard]
+
+# ينقص وضع اصدارات هذه المكتبات يفضل وضعها
