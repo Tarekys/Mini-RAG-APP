@@ -14,6 +14,11 @@ A brief overview of the project, its purpose, and what it aims to achieve.
 - Clone the repository.
 ### Requirements
 Steps to set up the project locally:
+```bash
 - pip install -r requirements.txt
-
+```
+### Setup the environment variables
+```bash
+$ cp .env.example .env
+```
 ## Usage
