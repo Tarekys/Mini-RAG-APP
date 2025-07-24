@@ -1,4 +1,7 @@
+"""
 - !!تجربة الاعتماد على Postman instead of Swagger UI
 uvicorn main:app --reload --host 0.0.0.0 --port 5000
 - من بداية تصميم ال api , هنشتغل على ملفين api , واحد اساسي و الثاني لتخزين endpoint decorator
-- دائما تنتهي كل end point "function" -> return dic {key:value}
+- دائما تنتهي كل end point "function" -> return dictionary {key:value}
+=> الخطوة التالية : رفع ملف بمواصفات معينة للتطبيق RAG
+"""
