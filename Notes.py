@@ -3,5 +3,7 @@
 uvicorn main:app --reload --host 0.0.0.0 --port 5000
 - من بداية تصميم ال api , هنشتغل على ملفين api , واحد اساسي و الثاني لتخزين endpoint decorator
 - دائما تنتهي كل end point "function" -> return dictionary {key:value}
+pip install -r requirements.txt
 => الخطوة التالية : رفع ملف بمواصفات معينة للتطبيق RAG
+هننشئ مجلدات لتسهيل تصميم المشروع و جعله باكثر شكل منظم / controller, models, helpers
 """
