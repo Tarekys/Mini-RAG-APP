@@ -1,6 +1,4 @@
 from .BaseController import BaseController 
-from fastapi import  Depends, UploadFile
-from models import ResponseMessages # constants for response messages
 import os
 
 class ProjectController(BaseController):

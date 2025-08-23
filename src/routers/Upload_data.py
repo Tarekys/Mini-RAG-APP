@@ -4,7 +4,7 @@ import aiofiles
 import logging
 from helpers.config import get_settings, Settings
 from models import ResponseMessages
-from controllers import DataController, ProcessController, ProjectController
+from controllers import DataController, ProcessController
 from .schemes.data import ProcessRequest
 
 logger = logging.getLogger("uvicorn.error") # عشان نستخدمه في تسجيل الأخطاء محدش يشوفها من المستخدم - غير الادمن للنظام
@@ -29,8 +29,6 @@ async def upload_data(project_id: str, file: UploadFile,
             content={"Message": ResponseMessages.FILE_UPLOADED_FAILED.value},
         )
     
-    # project_dir_path = ProjectController().get_project_path(project_id = project_id)
-
     file_path, file_id = DataController().generate_unique_filepath(
         original_filename = file.filename, # file.filename => اسم الملف الفعلي
         project_id = project_id
