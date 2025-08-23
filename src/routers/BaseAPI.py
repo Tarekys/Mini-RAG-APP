@@ -1,6 +1,5 @@
-from fastapi import FastAPI, APIRouter, Depends
+from fastapi import APIRouter, Depends
 from dotenv import load_dotenv
-import os
 from helpers import config
 load_dotenv()
 

@@ -13,4 +13,7 @@ class ResponseMessages(Enum):
     FILE_UPLOADED_SUCCESSFULLY = "Message: File uploaded successfully✅"
     FILE_UPLOADED_FAILED = "Message: file upload failed"
     FILE_NOT_FOUND = "Error: File not found"
+
+    FILE_PROCESSING_FAILED = "Error: File processing failed"
+    FILE_PROCESSING_SUCCESS = "Message: File processed successfully✅"
  
