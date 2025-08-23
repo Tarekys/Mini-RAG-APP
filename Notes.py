@@ -14,6 +14,11 @@ pip install -r requirements.txt
 
 => الخطوة القادمة حتى الان انشاء Endpoint to file processing
 
+=> دلوقتي نحمل mongodb و عمل schemes to => projects, data chunks
+    ->  تحتوي السكيميز على القيم المطلوب تواجدها في قاعدة البيانات
+    -> سكيما ل project_id لمعرفة اي ملف 
+    -> سكيما ل data chunks لتخزين النصوص و الميتا داتا
 
+    
 """
 

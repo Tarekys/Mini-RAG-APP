@@ -1,4 +1,4 @@
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings
 
 class Settings(BaseSettings):
 
@@ -9,6 +9,9 @@ class Settings(BaseSettings):
     FILE_ALLOWED_TYPES: list
     FILE_MAX_SIZE: int
     FILE_CHUNK_SIZE : int
+
+    MONGODB_URL: str
+    MONGODB_DATABASE: str
 
     class config:
         env_file = ".env"

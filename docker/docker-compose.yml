@@ -1,0 +1,17 @@
+services:
+  mongodb:
+    image: mongo:7-jammy
+    container_name: mongodb_container
+
+    ports:
+      - "27017:27017"
+    volumes:
+      - ./mongodb_data:/data/db  # عشان البيانات ما تضيعش بعد إيقاف الكونتينر
+
+    networks:
+      - backend
+
+    restart: always
+
+networks:
+  backend:
