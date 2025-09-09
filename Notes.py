@@ -1,5 +1,6 @@
 """
 - !!تجربة الاعتماد على Postman instead of Swagger UI
+cd src
 uvicorn main:app --reload --host 0.0.0.0 --port 5000
 - من بداية تصميم ال api , هنشتغل على ملفين api , واحد اساسي و الثاني لتخزين endpoint decorator
 - دائما تنتهي كل end point "function" -> return dictionary {key:value}
@@ -19,6 +20,14 @@ pip install -r requirements.txt
     -> سكيما ل project_id لمعرفة اي ملف 
     -> سكيما ل data chunks لتخزين النصوص و الميتا داتا
 
-    
+=> Video 10, هنعرف كلاس (ملفات كودنج) لكل collection = table in sql يحتوي على العمليات التي يمكن تنفيذها عليه 
+    - project storage: تخزين ملفات عن الملف الذي يرفع و رقم ال id - به في قاعدة البيانات
+        ProjectModel.py and add to Upload_Data.py
+    - data chunks storage: تخزين النصوص التي يتم استخراجها من الملفات التي تم رفعها
+        DataChunkModel.py بنفس المنطق
+         هيتم تخزين البيانات على هيئة many batch مش واحدة واحدة
+=> اضافة داله لحف كل التشكنس في ملف ChunkModel.py at do_reset = 1 > delete all chunks
+    - لكنها لا تعمل بعد بسبب مشاكل في project id when switch from project._id to project.id
+
 """
 

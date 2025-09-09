@@ -1,5 +1,5 @@
 from fastapi import FastAPI
-from routers import BaseAPI, Upload_data
+from routers import BaseAPI, Upload_Data
 from motor.motor_asyncio import AsyncIOMotorClient
 from helpers.config import get_settings
 
@@ -18,4 +18,4 @@ async def shutdown_db_client():
     app.mongo_connection.close()
  
 app.include_router(BaseAPI.base_router)
-app.include_router(Upload_data.data_router)              
+app.include_router(Upload_Data.data_router)              
