@@ -29,5 +29,7 @@ pip install -r requirements.txt
 => اضافة داله لحف كل التشكنس في ملف ChunkModel.py at do_reset = 1 > delete all chunks
     - لكنها لا تعمل بعد بسبب مشاكل في project id when switch from project._id to project.id
 
+=> Mongo Index: لجعل البحث سريع - نضيف فهرس للبيانات 
+
 """
 

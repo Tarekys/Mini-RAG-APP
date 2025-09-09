@@ -125,6 +125,10 @@ async def process_data_endpoint(request:Request, project_id: str, process_reques
 
     return JSONResponse(
         content={"Message": ResponseMessages.FILE_PROCESSING_SUCCESS.value,
-        "chunks_count": records_count
+        "chunks_count": records_count,
+
+        "file_chunks": [
+            {"page_content": chunk.page_content, "metadata": chunk.metadata}
+            for chunk in file_chunks ]
         }
     )

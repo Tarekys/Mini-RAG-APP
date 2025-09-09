@@ -21,4 +21,10 @@ Steps to set up the project locally:
 ```bash
 $ cp .env.example .env
 ```
+### Add MongoDB credentials to the .env file:
+```bash
+MONGO_USERNAME=your_username
+MONGO_PASSWORD=your_password
+```
+
 ## Usage
