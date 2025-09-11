@@ -2,14 +2,18 @@ from fastapi import APIRouter, Depends, UploadFile, status, Request
 from fastapi.responses import JSONResponse
 import aiofiles
 import logging
+import os
 from helpers.config import get_settings, Settings
 from models import ResponseMessages
 from controllers import DataController, ProcessController
 from .schemes.data import ProcessRequest
 from models.ProjectModel import ProjectModel
 from models.ChunkModel import ChunkModel
+from models.DataSourceModel import DataSourceModel
 
-from models.db_schemes import DataChunk
+from models.enums import SourceTypeEnum
+
+from models.db_schemes import DataChunk, DataSource
 
 logger = logging.getLogger("uvicorn.error") # عشان نستخدمه في تسجيل الأخطاء محدش يشوفها من المستخدم - غير الادمن للنظام
 
@@ -52,39 +56,73 @@ async def upload_data(request:Request, project_id: str, file: UploadFile,
     except Exception as e:
 
         logger.error(f"Error at file {file.filename} for project {project_id}: {e}")
-        
         return JSONResponse(
             status_code=status.HTTP_400_BAD_REQUEST,
             content={"Message": ResponseMessages.FILE_UPLOADED_FAILED.value}
         )
-    
+
+    ## store data source info in database
+    source_model = await DataSourceModel.create_instance(db_client = request.app.db_client)
+
+    # create/insert data source record
+    data_source = DataSource(
+                source_project_id = project.id,
+                source_type = SourceTypeEnum.FILE.value,
+                source_name = file_id,
+                source_size = os.path.getsize(file_path)
+            )
+    source_record = await source_model.insert_data_source(data_source=data_source)
+
     return JSONResponse(
-        content={"Message": ResponseMessages.FILE_UPLOADED_SUCCESSFULLY.value,
-        "file_id": file_id
-        # "project_id": str(project.id)
+        content={
+            "Message": ResponseMessages.FILE_UPLOADED_SUCCESSFULLY.value,
+            "file_id": file_id,  # return actual file name 
+            "source_id": str(source_record.id),  # DB id if needed by client
         }
-        
     )
 
 @data_router.post("/process/{project_id}")
 async def process_data_endpoint(request:Request, project_id: str, process_request: ProcessRequest):
 
-    file_id = process_request.file_id
+    file_id_input = process_request.file_id
     chunk_size = process_request.chunk_size
     overlap_size = process_request.overlap
     do_reset = process_request.do_reset
 
-    # عشان تخزين chunks using ChunkModel with project id
-    # so we need to make sure the project id exists in the db
+    ## عشان تخزين chunks using ChunkModel with project id
+    ## so we need to make sure the project id exists in the db
     project_model = await ProjectModel.create_instance(db_client = request.app.db_client)
     project = await project_model.get_or_insert_project(
                      project_id = project_id
                      )
+    # السماح بتمرير اسم الملف or source id from db
+    file_id = file_id_input
+    if len(file_id_input) == 24 and all(c in "0123456789abcdefABCDEF" for c in file_id_input):
 
+        source_model = await DataSourceModel.create_instance(db_client = request.app.db_client)
+        source_doc = await source_model.get_source_by_id(source_id = file_id_input)
+        if not source_doc:
+            return JSONResponse(
+                status_code=status.HTTP_404_NOT_FOUND,
+                content={"Message": ResponseMessages.SOURCE_NOT_FOUND.value}
+            )
+        file_id = source_doc["source_name"]
 
+#------------------------------------------------------
     process_controller = ProcessController(project_id = project_id)
-
-    file_content = process_controller.get_file_content(file_id = file_id)
+    try:
+        file_content = process_controller.get_file_content(file_id = file_id)
+    except FileNotFoundError:
+        return JSONResponse(
+            status_code=status.HTTP_404_NOT_FOUND,
+            content={"Message": ResponseMessages.FILE_NOT_FOUND.value}
+        )
+    except Exception as e:
+        logger.error(f"Error processing file {file_id} for project {project_id}: {e}")
+        return JSONResponse(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            content={"Message": ResponseMessages.FILE_PROCESSING_FAILED.value}
+        )
 
     file_chunks = process_controller.process_file_content(
         file_id= file_id,
