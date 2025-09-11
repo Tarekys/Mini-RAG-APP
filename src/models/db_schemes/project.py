@@ -15,3 +15,15 @@ class Project(BaseModel):
 
     class Config:
         arbitrary_types_allowed = True
+
+    # add static method to get indexing of projects_id
+    @classmethod
+    def get_indexes(cls):
+
+        return [
+            {
+                "key": [ ("project_id", 1) ],
+                "name": "project_id_index_1",
+                "unique": True
+            }
+        ] # return list of indexes

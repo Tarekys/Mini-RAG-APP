@@ -28,8 +28,10 @@ pip install -r requirements.txt
          هيتم تخزين البيانات على هيئة many batch مش واحدة واحدة
 => اضافة داله لحف كل التشكنس في ملف ChunkModel.py at do_reset = 1 > delete all chunks
     - لكنها لا تعمل بعد بسبب مشاكل في project id when switch from project._id to project.id
-
+    
+-- محاولة اضافة كلمة مرور و اسم مستخدم لقاعدة البيانات و فشلت المحاولة
 => Mongo Index: لجعل البحث سريع - نضيف فهرس للبيانات 
+-> مثلا الفهرس على رقم المشروع يعيد كل ال - chunks لهذا المشروع
 
 """
 

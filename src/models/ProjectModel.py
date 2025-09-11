@@ -9,6 +9,31 @@ class ProjectModel(BaseDataModel):
         # تحديد اسم المجموعة في قاعدة البيانات لعمل عمليات ما عليها 
         self.db_collection = self.db_client[DataBaseEnum.COLLECTION_PROJECT_NAME.value]
 
+        # مينفعش انده init_collection_indexes هنا
+        # عشان من نوع async  و داله __init__ ماينفعش فيها ال async - عشان كدو ننشئ داله وسيطة
+
+    @classmethod
+    async def create_instance(cls, db_client: object):
+        instance = cls(db_client=db_client)
+        await instance.init_collection_indexes()
+        return instance
+
+
+    async def init_collection_indexes(self):
+        all_collections = await self.db_client.list_collection_names()
+        # if collection not exists create it
+        if DataBaseEnum.COLLECTION_PROJECT_NAME.value not in all_collections:
+            self.db_collection = self.db_client[DataBaseEnum.COLLECTION_PROJECT_NAME.value]
+
+            indexes = Project.get_indexes()
+            for index in indexes:
+                await self.db_collection.create_index(
+                    index["key"], 
+                    name=index["name"], 
+                    unique=index["unique"]
+                )
+
+
     # insert data in the database using db_scheme
     async def insert_project(self, project: Project):
         

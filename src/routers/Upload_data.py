@@ -24,11 +24,9 @@ async def upload_data(request:Request, project_id: str, file: UploadFile,
     
 
     # create project if not exist
-    project_model = ProjectModel(db_client = request.app.db_client)
+    project_model = await ProjectModel.create_instance(db_client = request.app.db_client)
 
-    project = await project_model.get_or_insert_project(
-                     project_id = project_id
-                     )
+    project = await project_model.get_or_insert_project(project_id = project_id)
 
     # validate the file properties
     is_valid, result_signal = DataController().validate_uploaded_data(file=file)
@@ -78,7 +76,7 @@ async def process_data_endpoint(request:Request, project_id: str, process_reques
 
     # عشان تخزين chunks using ChunkModel with project id
     # so we need to make sure the project id exists in the db
-    project_model = ProjectModel(db_client = request.app.db_client)
+    project_model = await ProjectModel.create_instance(db_client = request.app.db_client)
     project = await project_model.get_or_insert_project(
                      project_id = project_id
                      )
@@ -111,12 +109,10 @@ async def process_data_endpoint(request:Request, project_id: str, process_reques
         )
         for i, chunk in enumerate(file_chunks) ]
 
-    chunk_model = ChunkModel(db_client = request.app.db_client)
+    chunk_model = await ChunkModel.create_instance(db_client = request.app.db_client)
 
     if do_reset ==1:
-        _= await chunk_model.delete_chunks_by_projectid(
-            project_id = project.id
-            )
+        _= await chunk_model.delete_chunks_by_projectid(project_id = project.id)
 
     records_count = await chunk_model.insert_many_data_chunks(
         chunks = file_chunks_records,

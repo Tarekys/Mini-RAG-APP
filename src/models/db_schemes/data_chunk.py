@@ -12,3 +12,13 @@ class DataChunk(BaseModel):
 
     class Config:
         arbitrary_types_allowed = True
+
+    # add static method to get indexing of chunk_project_id
+    @classmethod
+    def get_indexes(cls):
+
+        return [{
+            "key": [ ("chunk_project_id", 1) ],
+            "name": "chunk_project_id_index_1",
+            "unique": False
+        }] # return list of indexes
