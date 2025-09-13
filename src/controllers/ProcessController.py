@@ -1,7 +1,7 @@
 from .BaseController import BaseController
 from .ProjectController import ProjectController
 import os
-from langchain_community.document_loaders import TextLoader, PyMuPDFLoader
+from langchain_community.document_loaders import TextLoader, PyMuPDFLoader, Docx2txtLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 from models import FileExtension
@@ -15,31 +15,35 @@ class ProcessController(BaseController):
 
     def get_file_extension(self, file_id: str):
         # الحصول على امتداد الملف
-        return os.path.splitext(file_id)[-1]
+        return os.path.splitext(file_id)[-1].lower()
 
     def get_file_loader(self, file_id: str):
 
         file_extension = self.get_file_extension(file_id=file_id)
-        file_path = os.path.join(
-            self.project_path,
-            file_id
-        )
+
+        file_path = os.path.join(self.project_path, file_id)
+
+        # check if file exists
+        if not os.path.exists(file_path):
+            return None
 
         if file_extension == FileExtension.TXT.value:
             return TextLoader(file_path, encoding="utf-8")
 
         if file_extension == FileExtension.PDF.value:
             return PyMuPDFLoader(file_path)
+
+        if file_extension == FileExtension.DOCX.value:
+            return Docx2txtLoader(file_path)
         
         return None
 
     def get_file_content(self, file_id: str):
-        file_path = os.path.join(self.project_path, file_id)# التحقق من وجود الملف
-        if not os.path.isfile(file_path):
-            raise FileNotFoundError("File not found in this project")
-
         loader = self.get_file_loader(file_id)
-        return loader.load()
+        if loader:
+            return loader.load()
+
+        return None
     
     def process_file_content(self, file_content: list, file_id: str,
                             chunk_size: int=100, overlap_size: int=20):

@@ -12,7 +12,6 @@ from models.ChunkModel import ChunkModel
 from models.DataSourceModel import DataSourceModel
 
 from models.enums import SourceTypeEnum
-
 from models.db_schemes import DataChunk, DataSource
 
 logger = logging.getLogger("uvicorn.error") # عشان نستخدمه في تسجيل الأخطاء محدش يشوفها من المستخدم - غير الادمن للنظام
@@ -40,7 +39,7 @@ async def upload_data(request:Request, project_id: str, file: UploadFile,
     if not is_valid:
         return JSONResponse(
             status_code=status.HTTP_400_BAD_REQUEST,
-            content={"Message": ResponseMessages.FILE_UPLOADED_FAILED.value},
+            content={"Message": result_signal},
         )
     
     file_path, file_id = DataController().generate_unique_filepath(
@@ -84,7 +83,6 @@ async def upload_data(request:Request, project_id: str, file: UploadFile,
 @data_router.post("/process/{project_id}")
 async def process_data_endpoint(request:Request, project_id: str, process_request: ProcessRequest):
 
-    file_id_input = process_request.file_id
     chunk_size = process_request.chunk_size
     overlap_size = process_request.overlap
     do_reset = process_request.do_reset
@@ -92,76 +90,100 @@ async def process_data_endpoint(request:Request, project_id: str, process_reques
     ## عشان تخزين chunks using ChunkModel with project id
     ## so we need to make sure the project id exists in the db
     project_model = await ProjectModel.create_instance(db_client = request.app.db_client)
-    project = await project_model.get_or_insert_project(
-                     project_id = project_id
-                     )
-    # السماح بتمرير اسم الملف or source id from db
-    file_id = file_id_input
-    if len(file_id_input) == 24 and all(c in "0123456789abcdefABCDEF" for c in file_id_input):
 
-        source_model = await DataSourceModel.create_instance(db_client = request.app.db_client)
-        source_doc = await source_model.get_source_by_id(source_id = file_id_input)
-        if not source_doc:
+    project = await project_model.get_or_insert_project(
+                    project_id = project_id
+                    )
+    source_model = await DataSourceModel.create_instance(
+            db_client = request.app.db_client
+            )
+
+    project_files_ids = {}
+     
+    if process_request.file_id:
+        source_record = await source_model.get_sources_record(
+            source_project_id = project.id,
+            source_name = process_request.file_id
+            )
+
+        if source_record is None:
             return JSONResponse(
                 status_code=status.HTTP_404_NOT_FOUND,
-                content={"Message": ResponseMessages.SOURCE_NOT_FOUND.value}
+                content={"Message": ResponseMessages.FILE_NOT_FOUND.value}
             )
-        file_id = source_doc["source_name"]
+        
+        project_files_ids = {source_record.id : source_record.source_name}
 
-#------------------------------------------------------
-    process_controller = ProcessController(project_id = project_id)
-    try:
-        file_content = process_controller.get_file_content(file_id = file_id)
-    except FileNotFoundError:
+    else:
+        project_files = await source_model.get_all_project_sources(
+            source_project_id = project.id,
+            source_type = SourceTypeEnum.FILE.value
+            )
+
+        project_files_ids = {
+            file.id : file.source_name
+            for file in project_files
+            }
+
+    if len(project_files_ids) == 0:
         return JSONResponse(
             status_code=status.HTTP_404_NOT_FOUND,
             content={"Message": ResponseMessages.FILE_NOT_FOUND.value}
         )
-    except Exception as e:
-        logger.error(f"Error processing file {file_id} for project {project_id}: {e}")
-        return JSONResponse(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            content={"Message": ResponseMessages.FILE_PROCESSING_FAILED.value}
-        )
+    
+    process_controller = ProcessController(project_id = project_id)
 
-    file_chunks = process_controller.process_file_content(
-        file_id= file_id,
-        file_content= file_content,
-        chunk_size=chunk_size,
-        overlap_size=overlap_size
-    )
-
-    if file_chunks is None or len(file_chunks) == 0:
-        return JSONResponse(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            content={"Message": ResponseMessages.FILE_PROCESSING_FAILED.value}
-        )
-    # return file_chunks
-
-    file_chunks_records = [
-        DataChunk(
-            chunk_text = chunk.page_content,
-            chunk_metadata = chunk.metadata,
-            chunk_order = i+1,
-            chunk_project_id = project.id
-        )
-        for i, chunk in enumerate(file_chunks) ]
+    records_count = 0
+    files_count = 0
 
     chunk_model = await ChunkModel.create_instance(db_client = request.app.db_client)
 
     if do_reset ==1:
-        _= await chunk_model.delete_chunks_by_projectid(project_id = project.id)
+        _ = await chunk_model.delete_chunks_by_projectid(project_id = project.id)
 
-    records_count = await chunk_model.insert_many_data_chunks(
-        chunks = file_chunks_records,
-        batch_size = 100
-    )
+    for source_id, file_id in project_files_ids.items(): # كدة هيلف على dict
+        
+        file_content = process_controller.get_file_content(file_id = file_id)
+
+        if file_content is None or len(file_content) == 0:
+            # add logs message
+            logger.error(f"Warning: while processing files, file {file_id} not found")
+            continue
+
+        file_chunks = process_controller.process_file_content(
+            file_id= file_id,
+            file_content= file_content,
+            chunk_size=chunk_size,
+            overlap_size=overlap_size
+        )
+
+        if file_chunks is None or len(file_chunks) == 0:
+            return JSONResponse(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                content={"Message": ResponseMessages.FILE_PROCESSING_FAILED.value}
+            )
+
+        file_chunks_records = [
+            DataChunk(
+                chunk_text = chunk.page_content,
+                chunk_metadata = chunk.metadata,
+                chunk_order = i+1,
+                chunk_project_id = project.id,
+                chunk_file_id = source_id
+            )
+            for i, chunk in enumerate(file_chunks) ]
+
+        records_count += await chunk_model.insert_many_data_chunks(
+            chunks = file_chunks_records, batch_size = 100
+            )
+        files_count += 1
 
     return JSONResponse(
         content={"Message": ResponseMessages.FILE_PROCESSING_SUCCESS.value,
-        "chunks_count": records_count,
-
-        "file_chunks": [
+        "inserted_count": records_count,
+        "processed_files": files_count,
+        # return file_chunks
+        "file_chunks": [ 
             {"page_content": chunk.page_content, "metadata": chunk.metadata}
             for chunk in file_chunks ]
         }

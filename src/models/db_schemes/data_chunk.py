@@ -9,6 +9,7 @@ class DataChunk(BaseModel):
     chunk_metadata: dict
     chunk_order: int = Field(..., gt=0)
     chunk_project_id: ObjectId # يربط بين رقم الملف project_id to data extracted from this file .pdf or .txt
+    chunk_file_id: ObjectId # يربط بين رقم الملف file_id to data extracted from this file .pdf or .txt
 
     class Config:
         arbitrary_types_allowed = True

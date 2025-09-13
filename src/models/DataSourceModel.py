@@ -37,14 +37,30 @@ class DataSourceModel(BaseDataModel):
         data_source.id = result.inserted_id
         return data_source
 
-    async def get_all_project_sources(self, source_project_id: str):
+    async def get_all_project_sources(self, source_project_id: str, source_type: str):
 
-        return await self.db_collection.find(
-            {"source_project_id": ObjectId(source_project_id)}
+        records = await self.db_collection.find(
+            {"source_project_id": ObjectId(source_project_id),
+             "source_type": source_type}
+            ).to_list(length=None)
 
-        ).to_list(length=None)
+        return [
+            DataSource(**record)
+            for record in records
+        ]
 
-    ## get source by id داله اضافية لاستخدامها في نقطة process_data_endpoint
+    async def get_sources_record(self, source_project_id: str, source_name: str):
+        record = await self.db_collection.find_one(
+            {"source_project_id": ObjectId(source_project_id),
+             "source_name": source_name}
+            )
+
+        if record:
+            return DataSource(**record)
+        
+        return None
+
+    ## extra function for process_data_endpoint
     async def get_source_by_id(self, source_id: str):
         return await self.db_collection.find_one(
             {"_id": ObjectId(source_id)}
