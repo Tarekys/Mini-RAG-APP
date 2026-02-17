@@ -1,5 +1,5 @@
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine, async_sessionmaker
-from sqlalchemy.orm import declarative_base
+from sqlalchemy.orm import DeclarativeBase
 from helpers.config import get_settings
 
 settings = get_settings()
@@ -10,7 +10,8 @@ DATABASE_URL = settings.DATABASE_URL
 engine = create_async_engine(DATABASE_URL, echo=False, future=True)
 
 # Create the base class for declarative models
-Base = declarative_base()
+class Base(DeclarativeBase):
+    pass
 
 # Create async session factory
 async_session_factory = async_sessionmaker(

@@ -25,18 +25,18 @@ This document summarizes the changes made to migrate the backend from MongoDB (M
 
 باختصار:
 
-المكتبات (
+المكتبات 
 * requirements.txt
-): استبدلنا motor بـ sqlalchemy و asyncpg.
+: استبدلنا motor بـ sqlalchemy و asyncpg.
 * الإعدادات 
 database.py
 : أنشأنا ملف للتحكم في الاتصال بقاعدة البيانات.
 
 * الموديلات (models/db_schemes): حولنا الموديلات من Pydantic إلى جداول SQL SQLAlchemy. 
 
-* الاستعلامات (
+* الاستعلامات 
 models/ProjectModel.py
- وغيرها): أعدنا كتابة دوال البحث والإضافة لتستخدم SQL (select, 
+ وغيرها: أعدنا كتابة دوال البحث والإضافة لتستخدم SQL (select, 
 insert
-) بدلاً من MongoDB.
+بدلاً من MongoDB.
 الـ Main والـ Routers: قمنا بربط كل شيء بـ db_session.

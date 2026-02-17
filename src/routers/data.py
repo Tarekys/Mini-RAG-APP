@@ -226,7 +226,6 @@ async def get_project_sources_endpoint(project_id: str,
             "id": source.id,
             "source_type": source.source_type,
             "source_name": source.source_name,
-            "source_size_bytes": source.source_size,
             "source_size_mb": round(source.source_size / (1024 * 1024), 2) if source.source_size else 0,
             "source_pushed_at": source.source_pushed_at.isoformat()
         }

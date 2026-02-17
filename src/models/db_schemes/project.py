@@ -1,12 +1,12 @@
-from sqlalchemy import Column, Integer, String
-from sqlalchemy.orm import validates
+from sqlalchemy.orm import Mapped, mapped_column, validates
+from typing import Optional
 from helpers.database import Base
 
 class Project(Base):
     __tablename__ = "project"
     
-    id = Column(Integer, primary_key=True, index=True)
-    project_id = Column(String, unique=True, index=True, nullable=False)
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    project_id: Mapped[str] = mapped_column(unique=True, index=True)
 
     @validates("project_id")
     def validate_project_id(self, key, value):
