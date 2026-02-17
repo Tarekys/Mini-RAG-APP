@@ -1,9 +1,11 @@
-from fastapi import APIRouter, Depends, UploadFile, status, Request
+from fastapi import APIRouter, Depends, UploadFile, status
 from fastapi.responses import JSONResponse
 import aiofiles
 import logging
 import os
 from helpers.config import get_settings, Settings
+from helpers.database import get_session
+from sqlalchemy.ext.asyncio import AsyncSession
 from models import ResponseMessages
 from controllers import DataController, ProcessController
 from .schemes.data import ProcessRequest
@@ -12,7 +14,8 @@ from models.ChunkModel import ChunkModel
 from models.DataSourceModel import DataSourceModel
 
 from models.enums import SourceTypeEnum
-from models.db_schemes import DataChunk, DataSource
+from models.db_schemes.data_chunk import DataChunk
+from models.db_schemes.data_source import DataSource
 
 logger = logging.getLogger("uvicorn.error") # عشان نستخدمه في تسجيل الأخطاء محدش يشوفها من المستخدم - غير الادمن للنظام
 
@@ -21,20 +24,27 @@ data_router = APIRouter(
     tags=["upload_data"],
 )
 
+#===========================================
+# 1) API Endpoint to Upload Data "POST"
+#===========================================
 @data_router.post("/upload/{project_id}")
-async def upload_data(request:Request, project_id: str, file: UploadFile,
+async def upload_data(project_id: str,
+                        file: UploadFile,
+                        db_session: AsyncSession = Depends(get_session),
                         app_settings: Settings = Depends(get_settings)):
     
 
     # create project if not exist
-    project_model = await ProjectModel.create_instance(db_client = request.app.db_client)
+    project_model = ProjectModel(db_session=db_session)
 
     project = await project_model.get_or_insert_project(project_id = project_id)
 
     # validate the file properties
     is_valid, result_signal = DataController().validate_uploaded_data(file=file)
-    """ 2 variable because return 2 values from validate_uploaded_data fun in DataController.py
-        False or True, {message}
+    """
+        2 variable because return 2 values from validate_uploaded_data fun in DataController.py:
+                1. False or True
+                2. {message}
     """
     if not is_valid:
         return JSONResponse(
@@ -61,7 +71,7 @@ async def upload_data(request:Request, project_id: str, file: UploadFile,
         )
 
     ## store data source info in database
-    source_model = await DataSourceModel.create_instance(db_client = request.app.db_client)
+    source_model = DataSourceModel(db_session=db_session)
 
     # create/insert data source record
     data_source = DataSource(
@@ -80,8 +90,13 @@ async def upload_data(request:Request, project_id: str, file: UploadFile,
         }
     )
 
+#===========================================
+# 2) API Endpoint to Process Data "POST"
+#===========================================
 @data_router.post("/process/{project_id}")
-async def process_data_endpoint(request:Request, project_id: str, process_request: ProcessRequest):
+async def process_data_endpoint(project_id: str,
+                                process_request: ProcessRequest,
+                                db_session: AsyncSession = Depends(get_session)):
 
     chunk_size = process_request.chunk_size
     overlap_size = process_request.overlap
@@ -89,14 +104,11 @@ async def process_data_endpoint(request:Request, project_id: str, process_reques
 
     ## عشان تخزين chunks using ChunkModel with project id
     ## so we need to make sure the project id exists in the db
-    project_model = await ProjectModel.create_instance(db_client = request.app.db_client)
+    project_model = ProjectModel(db_session=db_session)
 
-    project = await project_model.get_or_insert_project(
-                    project_id = project_id
-                    )
-    source_model = await DataSourceModel.create_instance(
-            db_client = request.app.db_client
-            )
+    project = await project_model.get_or_insert_project(project_id = project_id)
+    
+    source_model = DataSourceModel(db_session=db_session)
 
     project_files_ids = {}
      
@@ -136,7 +148,7 @@ async def process_data_endpoint(request:Request, project_id: str, process_reques
     records_count = 0
     files_count = 0
 
-    chunk_model = await ChunkModel.create_instance(db_client = request.app.db_client)
+    chunk_model = ChunkModel(db_session=db_session)
 
     if do_reset ==1:
         _ = await chunk_model.delete_chunks_by_projectid(project_id = project.id)
@@ -188,3 +200,35 @@ async def process_data_endpoint(request:Request, project_id: str, process_reques
             for chunk in file_chunks ]
         }
     )
+
+#===========================================
+# 3) API Endpoint to Get Project Sources "GET"
+#===========================================
+@data_router.get("/sources/{project_id}")
+async def get_project_sources_endpoint(project_id: str,
+                                       db_session: AsyncSession = Depends(get_session)):
+    """Get all data sources for a specific project"""
+    
+    project_model = ProjectModel(db_session=db_session)
+    project = await project_model.get_or_insert_project(project_id=project_id)
+    
+    source_model = DataSourceModel(db_session=db_session)
+    sources = await source_model.get_project_sources(source_project_id=project.id)
+    
+    if not sources:
+        return JSONResponse(
+            status_code=status.HTTP_404_NOT_FOUND,
+            content={"Message": ResponseMessages.FILE_NOT_FOUND.value}
+        )
+    
+    return [
+        {
+            "id": source.id,
+            "source_type": source.source_type,
+            "source_name": source.source_name,
+            "source_size_bytes": source.source_size,
+            "source_size_mb": round(source.source_size / (1024 * 1024), 2) if source.source_size else 0,
+            "source_pushed_at": source.source_pushed_at.isoformat()
+        }
+        for source in sources
+    ]

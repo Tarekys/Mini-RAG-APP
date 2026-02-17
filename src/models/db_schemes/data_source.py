@@ -1,36 +1,14 @@
-from pydantic import BaseModel, Field, field_validator
-from typing import Optional
-from bson.objectid import ObjectId
+from sqlalchemy import Column, Integer, String, DateTime, ForeignKey
 from datetime import datetime
+from helpers.database import Base
 
-class DataSource(BaseModel):
+class DataSource(Base):
     """ الفكرة هي جلب معلومات عن الملف او اللينك مصدر البيانات المرتبط بمشروع معين """
-
-    id: Optional[ObjectId] = Field(None, alias="_id")
-    source_project_id: ObjectId
-    source_type: str = Field(..., min_length=1)
-    source_name: str = Field(..., min_length=1)
-    source_size: Optional[int] = Field(gt=0, default=None)
-    source_pushed_at: datetime = Field(default= datetime.utcnow)
-
-    class Config:
-        arbitrary_types_allowed = True
-
-    @classmethod
-    def get_indexes(cls):
-
-        return [
-            {
-                "key": [ ("source_project_id", 1) ],
-                "name": "source_project_id_index_1",
-                "unique": False
-            },
-            {
-                "key": [
-                    ("source_project_id", 1),
-                    ("source_name", 1)
-                ],
-                "name": "source_project_id_and_name_index_1",
-                "unique": True
-            }
-        ]
+    __tablename__ = "datasource"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    source_project_id = Column(Integer, ForeignKey("project.id"), nullable=False)
+    source_type = Column(String, nullable=False)
+    source_name = Column(String, nullable=False)
+    source_size = Column(Integer, nullable=True)
+    source_pushed_at = Column(DateTime, default=datetime.utcnow)

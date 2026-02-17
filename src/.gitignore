@@ -201,3 +201,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Checkpoints
+checkpoint1.py
+checkpoint2.py
+checkpoint3.py

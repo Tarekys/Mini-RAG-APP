@@ -15,7 +15,6 @@ async def normal_funtion(app_settings = Depends(config.get_settings)):
     application_info = {
         "name": app_settings.APP_NAME,
         "version": app_settings.APP_VERSION,
-        "groq_api_key": "******"
     }
     return {"Welcome": "RESTful API",
             "your application information are" : application_info
