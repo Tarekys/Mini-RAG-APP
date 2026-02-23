@@ -13,3 +13,4 @@ PyMuPDF==1.26.3
 docx2txt==0.9
 sqlalchemy[asyncio]==2.0.23
 asyncpg==0.29.0
+openai==2.21.0
