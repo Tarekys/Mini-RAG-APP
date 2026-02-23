@@ -41,9 +41,34 @@ class DataSourceModel(BaseDataModel):
 
 
     async def get_project_sources(self, source_project_id: int):
-        """Get all data sources for a specific project"""
-        statement = select(DataSource).where(
-            DataSource.source_project_id == source_project_id
+        """Get all data sources for a specific project with chunk counts"""
+        from .db_schemes.data_chunk import DataChunk
+        from sqlalchemy import func
+        
+        statement = (
+            select(
+                DataSource,
+                func.count(DataChunk.id).label("total_chunks")
+            )
+            .outerjoin(DataChunk, DataSource.id == DataChunk.chunk_file_id)
+            .where(DataSource.source_project_id == source_project_id)
+            .group_by(DataSource.id)
         )
         result = await self.db_session.execute(statement)
-        return result.scalars().all()
+        return result.all()
+
+    async def get_all_sources_with_chunks(self):
+        """Get all data sources across all projects with chunk counts"""
+        from .db_schemes.data_chunk import DataChunk
+        from sqlalchemy import func
+        
+        statement = (
+            select(
+                DataSource,
+                func.count(DataChunk.id).label("total_chunks")
+            )
+            .outerjoin(DataChunk, DataSource.id == DataChunk.chunk_file_id)
+            .group_by(DataSource.id)
+        )
+        result = await self.db_session.execute(statement)
+        return result.all()

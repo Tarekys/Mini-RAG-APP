@@ -207,15 +207,15 @@ async def process_data_endpoint(project_id: str,
 @data_router.get("/sources/{project_id}")
 async def get_project_sources_endpoint(project_id: str,
                                        db_session: AsyncSession = Depends(get_session)):
-    """Get all data sources for a specific project"""
+    """Get all data sources for a specific project with their total chunks"""
     
     project_model = ProjectModel(db_session=db_session)
     project = await project_model.get_or_insert_project(project_id=project_id)
     
     source_model = DataSourceModel(db_session=db_session)
-    sources = await source_model.get_project_sources(source_project_id=project.id)
+    sources_with_counts = await source_model.get_project_sources(source_project_id=project.id)
     
-    if not sources:
+    if not sources_with_counts:
         return JSONResponse(
             status_code=status.HTTP_404_NOT_FOUND,
             content={"Message": ResponseMessages.FILE_NOT_FOUND.value}
@@ -227,7 +227,36 @@ async def get_project_sources_endpoint(project_id: str,
             "source_type": source.source_type,
             "source_name": source.source_name,
             "source_size_mb": round(source.source_size / (1024 * 1024), 2) if source.source_size else 0,
-            "source_pushed_at": source.source_pushed_at.isoformat()
+            "source_pushed_at": source.source_pushed_at.isoformat(),
+            "total_chunks": total_chunks
         }
-        for source in sources
+        for source, total_chunks in sources_with_counts
+    ]
+
+#===========================================
+# 4) API Endpoint to Get All Projects "GET"
+#===========================================
+@data_router.get("/projects")
+async def get_all_projects_endpoint(db_session: AsyncSession = Depends(get_session)):
+    """Get all data sources across all projects with their chunk counts"""
+    
+    source_model = DataSourceModel(db_session=db_session)
+    sources_with_counts = await source_model.get_all_sources_with_chunks()
+    
+    if not sources_with_counts:
+        return JSONResponse(
+            status_code=status.HTTP_404_NOT_FOUND,
+            content={"Message": "No sources found"}
+        )
+    
+    return [
+        {
+            "id": source.id,
+            "source_type": source.source_type,
+            "source_name": source.source_name,
+            "source_size_mb": round(source.source_size / (1024 * 1024), 2) if source.source_size else 0,
+            "source_pushed_at": source.source_pushed_at.isoformat(),
+            "total_chunks": total_chunks
+        }
+        for source, total_chunks in sources_with_counts
     ]

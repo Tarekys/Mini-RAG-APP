@@ -6,7 +6,7 @@ import logging
 class OpenAIProvider(LLMInterface):
      def __init__(self, api_key: str, base_url:str,
                          default_input_max_char: int=1000,
-                         default_output_max_tokens: int=1024,
+                         default_output_max_tokens: int=512,
                          default_temperature: float=0.1):
                          
           self.api_key = api_key
@@ -26,7 +26,7 @@ class OpenAIProvider(LLMInterface):
           self.logger = logging.getLogger(__name__)
 
      def set_generation_model(self, model_id: str):
-          """ لم نضعها في متغير في الاعلى لأننا يمكننا تغيير النموذج اثناء التشغيل لنموذج آخر بحرية نستدعي الداله هذه """
+          """ لم نضعها في متغير في الاعلى لأننا يمكننا تغيير النموذج اثناء التشغيل لنموذج آخر بحرية نستدعي الدالة هذه """
           self.generation_model_id = model_id
           
      def set_embedding_model(self, model_id: str, embedding_size: int):
@@ -35,7 +35,6 @@ class OpenAIProvider(LLMInterface):
 
      def process_text(self, text: str):
           return text[:self.default_input_max_char].strip()
-
 
      def generate_text(self, prompt: str, chat_history: list=[], max_tokens: int=None, temperature: float = None):
           

@@ -27,22 +27,3 @@ class ProjectModel(BaseDataModel):
 
         return project
 
-    # create get all projects /pagination
-    async def get_all_projects(self, page:int=1, page_size:int=10):
-        
-        # Count total documents
-        count_statement = select(func.count()).select_from(Project)
-        result = await self.db_session.execute(count_statement)
-        total_decuments = result.scalar()
-
-        # حساب عدد الصفحات الكليه
-        total_pages = total_decuments // page_size
-        if total_decuments % page_size > 0:
-            total_pages += 1
-        
-        # جلب بيانات من قاعدة البيانات
-        statement = select(Project).offset((page - 1) * page_size).limit(page_size)
-        result = await self.db_session.execute(statement)
-        projects = result.scalars().all()
-
-        return projects, total_pages
