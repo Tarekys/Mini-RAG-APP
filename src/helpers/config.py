@@ -33,6 +33,11 @@ class Settings(BaseSettings):
     DEFAULT_OUTPUT_MAX_TOKENS: int = None
     DEFAULT_TEMPERATURE:float = None
 
+    # Qdrant
+    VECTOR_DB_BACKEND: str
+    VECTOR_DB_PATH: str
+    VECTOR_DB_DISTANCE_METRIC: str
+    
     class Config:
         env_file = ".env"
 

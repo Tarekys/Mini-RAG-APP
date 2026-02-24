@@ -19,6 +19,21 @@ class BaseController:
             self.base_dir, "assetss/files"
         )
 
+        self.database_dir = os.path.join( # create folder for database
+            self.base_dir, "assetss/database"
+        )
+
     def generate_random_name(self, length: int=7):
         return "".join(random.choices(string.ascii_lowercase + string.digits, k= length))
     
+    def get_database_path(self, db_name: str):
+         """
+         this function will return the path of the database
+         and if the database does not exist it will create it
+         """
+         database_path = os.path.join(self.database_dir, db_name)
+
+         if not os.path.exists(database_path):
+              os.makedirs(database_path)
+         
+         return database_path

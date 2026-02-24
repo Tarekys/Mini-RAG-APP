@@ -203,6 +203,13 @@ __marimo__/
 .streamlit/secrets.toml
 
 # Checkpoints
-checkpoint1.py
-checkpoint2.py
-checkpoint3.py
+../checkpoint1.py
+../checkpoint2.py
+../checkpoint3.py
+
+# Migration file
+../MIGRATION_README.md
+
+# Notebooks
+../Notebook.ipynb
+../*.ipynb

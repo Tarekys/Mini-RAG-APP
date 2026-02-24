@@ -1,0 +1,146 @@
+from qdrant_client import models, QdrantClient
+from ..VectorDBInterface import VectorDBInterface
+from ..VectorDBEnums import DistanceMetricsEnums
+from typing import List
+import logging
+
+
+class QdrantProvider(VectorDBInterface):
+     def __init__(self, db_path: str, distance_metric: str):
+
+          self.client = None
+          self.db_path = db_path
+          self.distance_metric = None
+
+          if distance_metric == DistanceMetricsEnums.COSINE.value:
+               self.distance_metric = models.Distance.COSINE
+          elif distance_metric == DistanceMetricsEnums.DOT.value:
+               self.distance_metric = models.Distance.DOT
+          elif distance_metric == DistanceMetricsEnums.EUCLID.value: # تم التعديل من EUCLIDIAN لـ EUCLID
+               self.distance_metric = models.Distance.EUCLID
+          else:
+               raise ValueError(f"Unsupported distance metric: {distance_metric}")
+
+          self.logger = logging.getLogger(__name__)
+
+     def connect(self):
+          self.client = QdrantClient(url=self.db_path)
+
+     def disconnect(self):
+          self.client = None
+
+     def is_collection_existed(self, collection_name: str) -> bool:
+          return self.client.collection_exists(collection_name = collection_name)
+
+     def create_collection(self,
+                         collection_name: str,
+                         embedding_size: int,
+                         do_rest: bool = False
+                         ):
+          if do_rest: 
+               _ = self.delete_collection(collection_name)
+
+          if self.is_collection_existed(collection_name): 
+               return None
+          
+          if not self.is_collection_existed(collection_name):
+               _ = self.client.create_collection(
+                    collection_name = collection_name,
+                    vectors_config = models.VectorParams(
+                         size = embedding_size,
+                         distance = self.distance_metric
+                         )
+               )
+               return True
+
+          return False
+
+     def list_all_collections(self) -> List:
+          return self.client.get_collections()
+
+     def get_collection_info(self, collection_name: str) -> dict:
+          return self.client.get_collection(collection_name = collection_name)
+     
+     def delete_collection(self, collection_name: str):
+          if self.is_collection_existed(collection_name):
+               return self.client.delete_collection(collection_name = collection_name)
+
+     def insert_one(self, collection_name: str,
+                          text: str,
+                          vector: list,
+                          metadata: list = None,
+                          record_id: str = None
+                          ):
+          if not self.is_collection_existed(collection_name):
+               self.logger.error(f"can't insert into {collection_name} collection because it does not exist")
+               return False
+          try:
+               _ = self.client.upload_points(
+                    collection_name = collection_name,
+                    points = [
+                         models.PointStruct(id = record_id,
+                                            vector = vector,
+                                            payload ={"text": text, "metadata": metadata}
+                         )
+                    ]
+               )
+          except Exception as e:
+               self.logger.error(f"Error when uploading one: {e}")
+               return False
+
+          return True
+          
+     def insert_many(self, collection_name: str,
+                         texts: list,
+                         vectors: list,
+                         metadata: list = None,
+                         record_id: list = None,
+                         batch_size: int = 50
+                         ):
+          if metadata is None:
+               metadata = [None] * len(texts)
+          
+          if record_id is None:
+               record_id = [None] * len(texts)
+          
+          for i in range(0, len(texts), batch_size):
+               batch_end = i + batch_size
+               
+               batch_texts = texts[i:batch_end]
+               batch_vectors = vectors[i:batch_end]
+               batch_metadata = metadata[i:batch_end]
+               batch_record_id = record_id[i:batch_end]
+
+               batch_points = [
+
+                    models.PointStruct(
+                         vector = batch_vectors[x],
+                         payload = {"text": batch_texts[x], "metadata": batch_metadata[x]}
+                    )
+                    
+                    for x in range(len(batch_texts))
+               ]
+
+               try:
+                    _ = self.client.upload_points(
+                         collection_name = collection_name,
+                         points = batch_points
+                    )
+               except Exception as e:
+                    self.logger.error(f"Error when uploading batch: {e}")
+                    return False
+          
+          return True
+
+
+     def search_vector(self, collection_name: str, vector: list, limit: int = 5):
+
+          return self.client.query_points(
+               collection_name = collection_name,
+               query = vector,
+               limit = limit,
+               search_params=models.SearchParams(
+                    hnsw_ef=128,
+                    exact=False
+               )
+          )
