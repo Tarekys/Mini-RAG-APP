@@ -3,6 +3,7 @@ from ..VectorDBInterface import VectorDBInterface
 from ..VectorDBEnums import DistanceMetricsEnums
 from typing import List
 import logging
+from models.db_schemes import RetrievalDocument
 
 
 class QdrantProvider(VectorDBInterface):
@@ -16,7 +17,7 @@ class QdrantProvider(VectorDBInterface):
                self.distance_metric = models.Distance.COSINE
           elif distance_metric == DistanceMetricsEnums.DOT.value:
                self.distance_metric = models.Distance.DOT
-          elif distance_metric == DistanceMetricsEnums.EUCLID.value: # تم التعديل من EUCLIDIAN لـ EUCLID
+          elif distance_metric == DistanceMetricsEnums.EUCLID.value:
                self.distance_metric = models.Distance.EUCLID
           else:
                raise ValueError(f"Unsupported distance metric: {distance_metric}")
@@ -24,7 +25,7 @@ class QdrantProvider(VectorDBInterface):
           self.logger = logging.getLogger(__name__)
 
      def connect(self):
-          self.client = QdrantClient(url=self.db_path)
+          self.client = QdrantClient(path=self.db_path)
 
      def disconnect(self):
           self.client = None
@@ -78,7 +79,7 @@ class QdrantProvider(VectorDBInterface):
                _ = self.client.upload_points(
                     collection_name = collection_name,
                     points = [
-                         models.PointStruct(id = record_id,
+                         models.PointStruct(id = [record_id],
                                             vector = vector,
                                             payload ={"text": text, "metadata": metadata}
                          )
@@ -101,7 +102,7 @@ class QdrantProvider(VectorDBInterface):
                metadata = [None] * len(texts)
           
           if record_id is None:
-               record_id = [None] * len(texts)
+               record_id = list(range(0, len(texts)))
           
           for i in range(0, len(texts), batch_size):
                batch_end = i + batch_size
@@ -114,6 +115,7 @@ class QdrantProvider(VectorDBInterface):
                batch_points = [
 
                     models.PointStruct(
+                         id = batch_record_id[x],
                          vector = batch_vectors[x],
                          payload = {"text": batch_texts[x], "metadata": batch_metadata[x]}
                     )
@@ -135,7 +137,7 @@ class QdrantProvider(VectorDBInterface):
 
      def search_vector(self, collection_name: str, vector: list, limit: int = 5):
 
-          return self.client.query_points(
+          results = self.client.query_points(
                collection_name = collection_name,
                query = vector,
                limit = limit,
@@ -144,3 +146,13 @@ class QdrantProvider(VectorDBInterface):
                     exact=False
                )
           )
+          if not results or not results.points: # results.points is list الطريقة الحديثة من qdrant
+               return None
+
+          return [
+               RetrievalDocument(**{
+                    "text": result.payload.get("text", ""),
+                    "score": result.score,
+               })
+               for result in results.points
+          ]

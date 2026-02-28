@@ -1,4 +1,10 @@
 from pydantic_settings import BaseSettings
+from dotenv import load_dotenv
+import os
+
+# Load .env file and override system environment variables
+env_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), '.env')
+load_dotenv(env_path, override=True)
 
 class Settings(BaseSettings):
     """
@@ -37,6 +43,10 @@ class Settings(BaseSettings):
     VECTOR_DB_BACKEND: str
     VECTOR_DB_PATH: str
     VECTOR_DB_DISTANCE_METRIC: str
+
+    # Default Language
+    DEFAULT_LANG: str = "en"
+    PRIMARY_LANG: str = "en"
     
     class Config:
         env_file = ".env"

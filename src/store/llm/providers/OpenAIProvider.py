@@ -21,8 +21,11 @@ class OpenAIProvider(LLMInterface):
 
           self.client = OpenAI(
                api_key=self.api_key,
-               base_url=self.base_url
+               base_url= self.base_url if self.base_url and len(self.base_url.strip()) > 0 else None
           )
+
+          self.enums = OpenAIEumns
+          
           self.logger = logging.getLogger(__name__)
 
      def set_generation_model(self, model_id: str):
@@ -51,7 +54,7 @@ class OpenAIProvider(LLMInterface):
           
           # at least it should contain the current user question as a chat history
           chat_history.append(
-               self.construct_prompt(prompt = prompt, role = OpenAIEumns.USER.value)
+               self.construct_prompt(prompt = prompt, role = self.enums.USER.value)
           )
 
           response = self.client.chat.completions.create(

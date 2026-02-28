@@ -22,6 +22,8 @@ class CohereProvider(LLMInterface):
 
           self.client = cohere.ClientV2(api_key=self.api_key)
 
+          self.enums = CohereEumns
+
 
      def set_generation_model(self, model_id: str):
           """ لم نضعها في متغير في الاعلى لأننا يمكننا تغيير النموذج اثناء التشغيل لنموذج آخر بحرية نستدعي الدالة هذه """
@@ -72,10 +74,10 @@ class CohereProvider(LLMInterface):
                self.logger.error("Embedding model from Cohere not set")
                return None
 
-          input_type = CohereEumns.DOCUMENT.value # default value document
+          input_type = self.enums.DOCUMENT.value # default value document
 
           if document_type == DocumentType.QUERY.value:
-               input_type = CohereEumns.QUERY.value
+               input_type = self.enums.QUERY.value
 
           # Use passed output_dimension if provided, else use self.embedding_size
           # final_output_dimension = output_dimension if output_dimension is not None else self.embedding_size

@@ -9,6 +9,7 @@ class ProjectModel(BaseDataModel):
 
     # insert data in the database using db_scheme
     async def insert_project(self, project: Project):
+        
         self.db_session.add(project)
         await self.db_session.commit()
         await self.db_session.refresh(project)
@@ -16,6 +17,7 @@ class ProjectModel(BaseDataModel):
     
     # get project id or create new project if not found
     async def get_or_insert_project(self, project_id: str):
+        
         statement = select(Project).where(Project.project_id == project_id)
         result = await self.db_session.execute(statement)
         project = result.scalar_one_or_none()

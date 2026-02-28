@@ -4,7 +4,7 @@ import aiofiles
 import logging
 import os
 from helpers.config import get_settings, Settings
-from helpers.database import get_session
+from helpers.dependencies import get_db_session
 from sqlalchemy.ext.asyncio import AsyncSession
 from models import ResponseMessages
 from controllers import DataController, ProcessController
@@ -30,7 +30,7 @@ data_router = APIRouter(
 @data_router.post("/upload/{project_id}")
 async def upload_data(project_id: str,
                         file: UploadFile,
-                        db_session: AsyncSession = Depends(get_session),
+                        db_session: AsyncSession = Depends(get_db_session),
                         app_settings: Settings = Depends(get_settings)):
     
 
@@ -96,7 +96,7 @@ async def upload_data(project_id: str,
 @data_router.post("/process/{project_id}")
 async def process_data_endpoint(project_id: str,
                                 process_request: ProcessRequest,
-                                db_session: AsyncSession = Depends(get_session)):
+                                db_session: AsyncSession = Depends(get_db_session)):
 
     chunk_size = process_request.chunk_size
     overlap_size = process_request.overlap
@@ -206,7 +206,7 @@ async def process_data_endpoint(project_id: str,
 #===========================================
 @data_router.get("/sources/{project_id}")
 async def get_project_sources_endpoint(project_id: str,
-                                       db_session: AsyncSession = Depends(get_session)):
+                                       db_session: AsyncSession = Depends(get_db_session)):
     """Get all data sources for a specific project with their total chunks"""
     
     project_model = ProjectModel(db_session=db_session)
@@ -237,9 +237,8 @@ async def get_project_sources_endpoint(project_id: str,
 # 4) API Endpoint to Get All Projects "GET"
 #===========================================
 @data_router.get("/projects")
-async def get_all_projects_endpoint(db_session: AsyncSession = Depends(get_session)):
-    """Get all data sources across all projects with their chunk counts"""
-    
+async def get_all_projects_endpoint(db_session: AsyncSession = Depends(get_db_session)):
+
     source_model = DataSourceModel(db_session=db_session)
     sources_with_counts = await source_model.get_all_sources_with_chunks()
     
@@ -252,11 +251,12 @@ async def get_all_projects_endpoint(db_session: AsyncSession = Depends(get_sessi
     return [
         {
             "id": source.id,
+            "project_id": project_id,
             "source_type": source.source_type,
             "source_name": source.source_name,
             "source_size_mb": round(source.source_size / (1024 * 1024), 2) if source.source_size else 0,
             "source_pushed_at": source.source_pushed_at.isoformat(),
             "total_chunks": total_chunks
         }
-        for source, total_chunks in sources_with_counts
+        for source, project_id, total_chunks in sources_with_counts
     ]

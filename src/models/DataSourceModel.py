@@ -60,15 +60,18 @@ class DataSourceModel(BaseDataModel):
     async def get_all_sources_with_chunks(self):
         """Get all data sources across all projects with chunk counts"""
         from .db_schemes.data_chunk import DataChunk
+        from .db_schemes.project import Project
         from sqlalchemy import func
         
         statement = (
             select(
                 DataSource,
+                Project.project_id,
                 func.count(DataChunk.id).label("total_chunks")
             )
+            .join(Project, DataSource.source_project_id == Project.id)
             .outerjoin(DataChunk, DataSource.id == DataChunk.chunk_file_id)
-            .group_by(DataSource.id)
+            .group_by(DataSource.id, Project.project_id)
         )
         result = await self.db_session.execute(statement)
         return result.all()

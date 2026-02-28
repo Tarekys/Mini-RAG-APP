@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 from typing import List
+from models.db_schemes import RetrievalDocument
 
 class VectorDBInterface(ABC):
      
@@ -58,5 +59,5 @@ class VectorDBInterface(ABC):
      def search_vector(self, collection_name: str,
                           vector: list,
                           limit: int
-                          ):
+                          ) -> List[RetrievalDocument]:
           pass
