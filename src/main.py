@@ -16,17 +16,17 @@ from sqlalchemy.ext.asyncio import(create_async_engine,
 async def lifespan(app: FastAPI):
     settings = get_settings()
 
-    # Startup: Initialize/Create PostgreSQL Database
+    # Startup: Initialize PostgreSQL Database
     app.db_engine = create_async_engine(settings.DATABASE_URL, echo=False)
     app.db_client = async_sessionmaker(
                         app.db_engine, 
                         class_=AsyncSession,
                         expire_on_commit=False
     )
-
-    # Create tables if not exist
-    async with app.db_engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+    
+    # # Create tables if not exist
+    # async with app.db_engine.begin() as conn:
+    #     await conn.run_sync(Base.metadata.create_all)
 
     # Initialize LLM & VectorDB Providers
     llm_provider_factory = LLMProviderFactory(config=settings)

@@ -36,7 +36,6 @@ database.py
 
 * الاستعلامات 
 models/ProjectModel.py
- وغيرها: أعدنا كتابة دوال البحث والإضافة لتستخدم SQL (select, 
-insert
+ وغيرها: أعدنا كتابة دوال البحث والإضافة لتستخدم SQL (select, insert)
 بدلاً من MongoDB.
 الـ Main والـ Routers: قمنا بربط كل شيء بـ db_session.
