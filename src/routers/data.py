@@ -28,7 +28,7 @@ data_router = APIRouter(
 # 1) API Endpoint to Upload Data "POST"
 #===========================================
 @data_router.post("/upload/{project_id}")
-async def upload_data(project_id: str,
+async def upload_data(project_id: int,
                         file: UploadFile,
                         db_session: AsyncSession = Depends(get_db_session),
                         app_settings: Settings = Depends(get_settings)):
@@ -75,7 +75,7 @@ async def upload_data(project_id: str,
 
     # create/insert data source record
     data_source = DataSource(
-                source_project_id = project.id,
+                source_project_id = project.project_id,
                 source_type = SourceTypeEnum.FILE.value,
                 source_name = file_id,
                 source_size = os.path.getsize(file_path)
@@ -86,7 +86,7 @@ async def upload_data(project_id: str,
         content={
             "Message": ResponseMessages.FILE_UPLOADED_SUCCESSFULLY.value,
             "file_id": file_id,  # return actual file name 
-            "source_id": str(source_record.id),  # DB id if needed by client
+            "source_id": str(source_record.source_id),  # DB id if needed by client
         }
     )
 
@@ -94,7 +94,7 @@ async def upload_data(project_id: str,
 # 2) API Endpoint to Process Data "POST"
 #===========================================
 @data_router.post("/process/{project_id}")
-async def process_data_endpoint(project_id: str,
+async def process_data_endpoint(project_id: int,
                                 process_request: ProcessRequest,
                                 db_session: AsyncSession = Depends(get_db_session)):
 
@@ -114,7 +114,7 @@ async def process_data_endpoint(project_id: str,
      
     if process_request.file_id:
         source_record = await source_model.get_sources_record(
-            source_project_id = project.id,
+            source_project_id = project.project_id,
             source_name = process_request.file_id
             )
 
@@ -124,16 +124,16 @@ async def process_data_endpoint(project_id: str,
                 content={"Message": ResponseMessages.FILE_NOT_FOUND.value}
             )
         
-        project_files_ids = {source_record.id : source_record.source_name}
+        project_files_ids = {source_record.source_id : source_record.source_name}
 
     else:
         project_files = await source_model.get_all_project_sources(
-            source_project_id = project.id,
+            source_project_id = project.project_id,
             source_type = SourceTypeEnum.FILE.value
             )
 
         project_files_ids = {
-            file.id : file.source_name
+            file.source_id : file.source_name
             for file in project_files
             }
 
@@ -151,7 +151,7 @@ async def process_data_endpoint(project_id: str,
     chunk_model = ChunkModel(db_session=db_session)
 
     if do_reset ==1:
-        _ = await chunk_model.delete_chunks_by_projectid(project_id = project.id)
+        _ = await chunk_model.delete_chunks_by_projectid(project_id = project.project_id)
 
     for source_id, file_id in project_files_ids.items(): # كدة هيلف على dict
         
@@ -180,8 +180,8 @@ async def process_data_endpoint(project_id: str,
                 chunk_text = chunk.page_content,
                 chunk_metadata = chunk.metadata,
                 chunk_order = i+1,
-                chunk_project_id = project.id,
-                chunk_file_id = source_id
+                chunk_project_id = project.project_id,
+                chunk_source_id = source_id
             )
             for i, chunk in enumerate(file_chunks) ]
 
@@ -205,7 +205,7 @@ async def process_data_endpoint(project_id: str,
 # 3) API Endpoint to Get Project Sources "GET"
 #===========================================
 @data_router.get("/sources/{project_id}")
-async def get_project_sources_endpoint(project_id: str,
+async def get_project_sources_endpoint(project_id: int,
                                        db_session: AsyncSession = Depends(get_db_session)):
     """Get all data sources for a specific project with their total chunks"""
     
@@ -213,7 +213,7 @@ async def get_project_sources_endpoint(project_id: str,
     project = await project_model.get_or_insert_project(project_id=project_id)
     
     source_model = DataSourceModel(db_session=db_session)
-    sources_with_counts = await source_model.get_project_sources(source_project_id=project.id)
+    sources_with_counts = await source_model.get_project_sources(source_project_id=project.project_id)
     
     if not sources_with_counts:
         return JSONResponse(
@@ -223,11 +223,11 @@ async def get_project_sources_endpoint(project_id: str,
     
     return [
         {
-            "id": source.id,
+            "id": source.source_id,
             "source_type": source.source_type,
             "source_name": source.source_name,
             "source_size_mb": round(source.source_size / (1024 * 1024), 2) if source.source_size else 0,
-            "source_pushed_at": source.source_pushed_at.isoformat(),
+            "source_pushed_at": source.created_at.isoformat(),
             "total_chunks": total_chunks
         }
         for source, total_chunks in sources_with_counts
@@ -250,12 +250,12 @@ async def get_all_projects_endpoint(db_session: AsyncSession = Depends(get_db_se
     
     return [
         {
-            "id": source.id,
+            "id": source.source_id,
             "project_id": project_id,
             "source_type": source.source_type,
             "source_name": source.source_name,
             "source_size_mb": round(source.source_size / (1024 * 1024), 2) if source.source_size else 0,
-            "source_pushed_at": source.source_pushed_at.isoformat(),
+            "source_pushed_at": source.created_at.isoformat(),
             "total_chunks": total_chunks
         }
         for source, project_id, total_chunks in sources_with_counts

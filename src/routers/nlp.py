@@ -18,7 +18,7 @@ nlp_router = APIRouter(
 )
 
 @nlp_router.post("/index/push/{project_id}") 
-async def nlp_index_push(request: Request, project_id: str, push_request: PushRequest,
+async def nlp_index_push(request: Request, project_id: int, push_request: PushRequest,
                         db_session: AsyncSession = Depends(get_db_session)): # الاتصال بقاعدة البيانات
     
     project_model = ProjectModel(db_session=db_session)
@@ -45,7 +45,7 @@ async def nlp_index_push(request: Request, project_id: str, push_request: PushRe
     idx = 0
 
     while has_records:
-        page_chunks = await chunk_model.get_chunks_by_project_id(project_id=project.id, page_no=page_no)
+        page_chunks = await chunk_model.get_chunks_by_project_id(project_id=project.project_id, page_no=page_no)
         if len(page_chunks):
             page_no += 1
 
@@ -81,7 +81,7 @@ async def nlp_index_push(request: Request, project_id: str, push_request: PushRe
 
         
 @nlp_router.get("/index/info/{project_id}") 
-async def get_project_info(request: Request, project_id: str,
+async def get_project_info(request: Request, project_id: int,
                         db_session: AsyncSession = Depends(get_db_session)):
     
     project_model = ProjectModel(db_session=db_session)
@@ -106,7 +106,7 @@ async def get_project_info(request: Request, project_id: str,
     )
 
 @nlp_router.post("/index/search/{project_id}") 
-async def search_project_info(request: Request, project_id: str, search_request: SearchRequest,
+async def search_project_info(request: Request, project_id: int, search_request: SearchRequest,
                         db_session: AsyncSession = Depends(get_db_session)):
     
     project_model = ProjectModel(db_session=db_session)
@@ -126,6 +126,12 @@ async def search_project_info(request: Request, project_id: str, search_request:
         limit = search_request.limit
     )
 
+    if results is None:
+        return JSONResponse(
+            status_code = status.HTTP_404_NOT_FOUND,
+            content = {"signal": f"Collection for project {project_id} not found. Please index the project first using POST /index/push/{project_id}"}
+        )
+
     if not results:
         return JSONResponse(
             status_code = status.HTTP_400_BAD_REQUEST,
@@ -143,7 +149,7 @@ async def search_project_info(request: Request, project_id: str, search_request:
     )
 
 @nlp_router.post("/index/answer/{project_id}")
-async def answer_rag(request: Request, project_id: str, search_request: SearchRequest,
+async def answer_rag(request: Request, project_id: int, search_request: SearchRequest,
                         db_session: AsyncSession = Depends(get_db_session)):
     
     project_model = ProjectModel(db_session=db_session)
@@ -165,15 +171,13 @@ async def answer_rag(request: Request, project_id: str, search_request: SearchRe
 
     if not answer:
         return JSONResponse(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                content={
-                    "signal": "answer failed"
-                }
-        )
+            status_code=status.HTTP_400_BAD_REQUEST,
+            content={"signal": "Answer Failed"}
+        )       
     
     return JSONResponse(
         content={
-            "signal": "answer success",
+            "signal": "Answer Success",
             "answer": answer,
             "full_prompt": full_prompt,
             "chat_history": chat_history

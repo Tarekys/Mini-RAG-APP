@@ -66,12 +66,16 @@ class NLPController(BaseController):
         # 1. get collection name
         collection_name = self.create_collection_name(project_id=project.project_id)
 
-        # 2. embed text
+        # 2. check if collection exists
+        if not self.vectordb_client.is_collection_existed(collection_name):
+            return None  # Collection not found
+
+        # 3. embed text
         vector = self.embedding_client.embed_text(text=text, document_type=DocumentType.QUERY.value)
         if not vector or len(vector) == 0:
             return False
 
-        # 3. search
+        # 4. search
         results = self.vectordb_client.search_vector(
             collection_name=collection_name,
             vector=vector,

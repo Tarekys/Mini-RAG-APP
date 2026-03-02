@@ -1,5 +1,6 @@
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy import UUID, ForeignKey, Index
+from sqlalchemy import UUID, ForeignKey, Index, DateTime, func
+from datetime import datetime
 
 from sqlalchemy.dialects.postgresql import JSONB
 from helpers.database import Base
@@ -18,6 +19,9 @@ class DataSource(Base):
     source_config: Mapped[dict] = mapped_column(JSONB, nullable=True)
 
     source_project_id: Mapped[int] = mapped_column(ForeignKey("projects.project_id"), nullable=False)
+
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now, server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now, onupdate=datetime.now, nullable=True)
 
     # Relationship
     project: Mapped["Project"] = relationship(back_populates="datasource")

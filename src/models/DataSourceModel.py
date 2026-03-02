@@ -8,36 +8,39 @@ class DataSourceModel(BaseDataModel):
         super().__init__(db_session=db_session)
 
     async def insert_data_source(self, data_source: DataSource):
-
-        self.db_session.add(data_source)
-        await self.db_session.commit()
-        await self.db_session.refresh(data_source)
+        async with self.db_session as session:
+            session.add(data_source)
+            await session.commit()
+            await session.refresh(data_source)
         return data_source
 
     async def get_all_project_sources(self, source_project_id: int, source_type: str):
+        async with self.db_session as session:
+            statement = select(DataSource).where(
+                DataSource.source_project_id == source_project_id,
+                DataSource.source_type == source_type
+            )
+            result = await session.execute(statement)
+            return result.scalars().all()
 
-        statement = select(DataSource).where(
-            DataSource.source_project_id == source_project_id,
-            DataSource.source_type == source_type
-        )
-        result = await self.db_session.execute(statement)
-        return result.scalars().all()
 
     async def get_sources_record(self, source_project_id: int, source_name: str):
+        async with self.db_session as session:
+            statement = select(DataSource).where(
+                DataSource.source_project_id == source_project_id,
+                DataSource.source_name == source_name
+            )
+            result = await session.execute(statement)
+            return result.scalar_one_or_none()
 
-        statement = select(DataSource).where(
-            DataSource.source_project_id == source_project_id,
-            DataSource.source_name == source_name
-        )
-        result = await self.db_session.execute(statement)
-        return result.scalar_one_or_none()
-
-    ## extra function for process_data_endpoint
+#==================================
+# extra functions
+#==================================
     async def get_source_by_id(self, source_id: int):
-        
-        statement = select(DataSource).where(DataSource.id == source_id)
-        result = await self.db_session.execute(statement)
-        return result.scalar_one_or_none()
+        async with self.db_session as session:
+            statement = select(DataSource).where(DataSource.source_id == source_id)
+            result = await session.execute(statement)
+            return result.scalar_one_or_none()
 
 
     async def get_project_sources(self, source_project_id: int):
@@ -45,17 +48,19 @@ class DataSourceModel(BaseDataModel):
         from .db_schemes.data_chunk import DataChunk
         from sqlalchemy import func
         
-        statement = (
-            select(
-                DataSource,
-                func.count(DataChunk.id).label("total_chunks")
+        async with self.db_session as session:
+            statement = (
+                select(
+                    DataSource,
+                    func.count(DataChunk.chunk_id).label("total_chunks")
+                )
+                .outerjoin(DataChunk, DataSource.source_id == DataChunk.chunk_source_id)
+                .where(DataSource.source_project_id == source_project_id)
+                .group_by(DataSource.source_id)
             )
-            .outerjoin(DataChunk, DataSource.id == DataChunk.chunk_file_id)
-            .where(DataSource.source_project_id == source_project_id)
-            .group_by(DataSource.id)
-        )
-        result = await self.db_session.execute(statement)
-        return result.all()
+            result = await session.execute(statement)
+            return result.all()
+
 
     async def get_all_sources_with_chunks(self):
         """Get all data sources across all projects with chunk counts"""
@@ -63,15 +68,16 @@ class DataSourceModel(BaseDataModel):
         from .db_schemes.project import Project
         from sqlalchemy import func
         
-        statement = (
-            select(
-                DataSource,
-                Project.project_id,
-                func.count(DataChunk.id).label("total_chunks")
+        async with self.db_session as session:
+            statement = (
+                select(
+                    DataSource,
+                    Project.project_id,
+                    func.count(DataChunk.chunk_id).label("total_chunks")
+                )
+                .join(Project, DataSource.source_project_id == Project.project_id)
+                .outerjoin(DataChunk, DataSource.source_id == DataChunk.chunk_source_id)
+                .group_by(DataSource.source_id, Project.project_id)
             )
-            .join(Project, DataSource.source_project_id == Project.id)
-            .outerjoin(DataChunk, DataSource.id == DataChunk.chunk_file_id)
-            .group_by(DataSource.id, Project.project_id)
-        )
-        result = await self.db_session.execute(statement)
-        return result.all()
+            result = await session.execute(statement)
+            return result.all()
