@@ -1,0 +1,26 @@
+# Checkpoint files
+checkpoint1.py
+checkpoint2.py
+
+# Documentation & Notes
+Debug_API.md
+MIGRATION_README.md
+
+# Images
+dot product similarity.png
+Vector Search.png
+
+# Jupyter Notebooks
+Notebook.ipynb
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Environment variables
+.env
+
+# Virtual environment
+venv/
+.venv/
