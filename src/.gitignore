@@ -213,3 +213,6 @@ __marimo__/
 # Notebooks
 ../Notebook.ipynb
 ../*.ipynb
+
+# Test files
+test

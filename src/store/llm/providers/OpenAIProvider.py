@@ -2,6 +2,7 @@ from ..LLMInterface import LLMInterface
 from ..LLMEnums import OpenAIEumns
 from openai import OpenAI
 import logging
+from typing import List, Union
 
 class OpenAIProvider(LLMInterface):
      def __init__(self, api_key: str, base_url:str,
@@ -71,13 +72,17 @@ class OpenAIProvider(LLMInterface):
           return response.choices[0].message.content
           
 
-     def embed_text(self, text: str, document_type: str= None):
+     def embed_text(self, text: Union[str, List[str]], document_type: str= None):
           """ لازم نعمل تحقق دائماً عند التعامل مع طرف ثالث like APIs from any platform
               -> بس في تطبيقي لن استخدم نموذج تضمين من OpenAI
           """
           if not self.client:
                self.logger.error("OpenAI client not initialized")
                return None
+
+          if isinstance(text, str):
+               text = [text]
+
           if not self.embedding_model_id:
                self.logger.error("Embedding model from OpenAI not set")
                return None
@@ -91,7 +96,7 @@ class OpenAIProvider(LLMInterface):
                self.logger.error("No response from OpenAI embeddings")
                return None
 
-          return response.data  [0].embedding
+          return [rec.embedding for rec in response.data]
      
      def construct_prompt(self, prompt: str, role: str):
           return{

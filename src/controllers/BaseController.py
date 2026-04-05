@@ -8,11 +8,13 @@ from helpers import config
 import os
 import random
 import string
+import logging
 
 class BaseController:
     def __init__(self):
 
         self.app_settings = config.get_settings()
+        self.logger = logging.getLogger(self.__class__.__name__)
 
         self.base_dir =  os.path.dirname(os.path.dirname(__file__)) # المسار الحالي -> هات مسار الاب منه
         self.files_dir = os.path.join(

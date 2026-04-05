@@ -7,10 +7,11 @@ from models.db_schemes import RetrievalDocument
 
 
 class QdrantProvider(VectorDBInterface):
-     def __init__(self, db_path: str, distance_metric: str):
+     def __init__(self, db_client: str, default_vector_size: int =768, distance_metric: str = None):
 
           self.client = None
-          self.db_path = db_path
+          self.db_client = db_client
+          self.default_vector_size = default_vector_size
           self.distance_metric = None
 
           if distance_metric == DistanceMetricsEnums.COSINE.value:
@@ -22,51 +23,50 @@ class QdrantProvider(VectorDBInterface):
           else:
                raise ValueError(f"Unsupported distance metric: {distance_metric}")
 
-          self.logger = logging.getLogger(__name__)
+          self.logger = logging.getLogger("uvicorn")
 
-     def connect(self):
-          self.client = QdrantClient(path=self.db_path)
+     async def connect(self):
+          self.client = QdrantClient(path=self.db_client)
 
-     def disconnect(self):
+     async def disconnect(self):
           self.client = None
 
-     def is_collection_existed(self, collection_name: str) -> bool:
+     async def is_collection_existed(self, collection_name: str) -> bool:
           return self.client.collection_exists(collection_name = collection_name)
 
-     def create_collection(self,
-                         collection_name: str,
-                         embedding_size: int,
-                         do_rest: bool = False
-                         ):
-          if do_rest: 
-               _ = self.delete_collection(collection_name)
+     async def create_collection(self, collection_name: str,
+                                   embedding_size: int,
+                                   do_reset: bool = False
+                                ):
+          if do_reset:
+               await self.delete_collection(collection_name)
 
-          if self.is_collection_existed(collection_name): 
-               return None
-          
-          if not self.is_collection_existed(collection_name):
-               _ = self.client.create_collection(
+          if not await self.is_collection_existed(collection_name):
+               self.logger.info(f"Creating collection: {collection_name}...")
+               self.client.create_collection(
                     collection_name = collection_name,
                     vectors_config = models.VectorParams(
                          size = embedding_size,
                          distance = self.distance_metric
                          )
                )
+               self.logger.info(f"Collection created: {collection_name}")
                return True
 
           return False
 
-     def list_all_collections(self) -> List:
+     async def list_all_collections(self) -> List:
           return self.client.get_collections()
 
-     def get_collection_info(self, collection_name: str) -> dict:
+     async def get_collection_info(self, collection_name: str) -> dict:
           return self.client.get_collection(collection_name = collection_name)
      
-     def delete_collection(self, collection_name: str):
-          if self.is_collection_existed(collection_name):
+     async def delete_collection(self, collection_name: str):
+          if await self.is_collection_existed(collection_name):
+               self.logger.info(f"Deleting collection: {collection_name}")
                return self.client.delete_collection(collection_name = collection_name)
 
-     def insert_one(self, collection_name: str,
+     async def insert_one(self, collection_name: str,
                           text: str,
                           vector: list,
                           metadata: list = None,
@@ -79,7 +79,7 @@ class QdrantProvider(VectorDBInterface):
                _ = self.client.upload_points(
                     collection_name = collection_name,
                     points = [
-                         models.PointStruct(id = [record_id],
+                         models.PointStruct(id = record_id,
                                             vector = vector,
                                             payload ={"text": text, "metadata": metadata}
                          )
@@ -91,7 +91,7 @@ class QdrantProvider(VectorDBInterface):
 
           return True
           
-     def insert_many(self, collection_name: str,
+     async def insert_many(self, collection_name: str,
                          texts: list,
                          vectors: list,
                          metadata: list = None,
@@ -135,7 +135,7 @@ class QdrantProvider(VectorDBInterface):
           return True
 
 
-     def search_vector(self, collection_name: str, vector: list, limit: int = 5):
+     async def search_vector(self, collection_name: str, vector: list, limit: int = 5):
 
           results = self.client.query_points(
                collection_name = collection_name,

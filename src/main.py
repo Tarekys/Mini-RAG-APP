@@ -30,7 +30,7 @@ async def lifespan(app: FastAPI):
 
     # Initialize LLM & VectorDB Providers
     llm_provider_factory = LLMProviderFactory(config=settings)
-    vectordb_provider_factory = VectorDBProviderFactory(config=settings)
+    vectordb_provider_factory = VectorDBProviderFactory(config=settings, db_client= app.db_client)
 
     # generation client
     app.generation_client = llm_provider_factory.create_provider(provider=settings.GENERATION_BACKEND)

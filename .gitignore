@@ -24,3 +24,5 @@ __pycache__/
 # Virtual environment
 venv/
 .venv/
+
+z_developer_docs

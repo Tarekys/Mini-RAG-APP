@@ -20,7 +20,7 @@ class VectorDBInterface(ABC):
      def create_collection(self,
                            collection_name: str,
                            embedding_size: int,
-                           do_rest: bool = False
+                           do_reset: bool = False
                            ):
           pass
 

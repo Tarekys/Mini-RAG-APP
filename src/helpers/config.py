@@ -1,5 +1,6 @@
 from pydantic_settings import BaseSettings
 from dotenv import load_dotenv
+from typing import List
 import os
 
 # Load .env file and override system environment variables
@@ -39,10 +40,12 @@ class Settings(BaseSettings):
     DEFAULT_OUTPUT_MAX_TOKENS: int = None
     DEFAULT_TEMPERATURE:float = None
 
-    # Qdrant
+    # Vector DB
+    LIST_OF_VECTOR_DB_BACKEND: List[str] = None
     VECTOR_DB_BACKEND: str
     VECTOR_DB_PATH: str
     VECTOR_DB_DISTANCE_METRIC: str
+    VECTOR_DB_PGVEC_INDEX_THRESHOLD: int = 100
 
     # Default Language
     DEFAULT_LANG: str = "en"

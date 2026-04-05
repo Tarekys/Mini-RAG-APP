@@ -2,6 +2,10 @@ from ..LLMInterface import LLMInterface
 from ..LLMEnums import CohereEumns, DocumentType
 import logging
 import cohere
+from typing import List, Union
+from tenacity import retry, wait_exponential, stop_after_attempt
+
+# tenacity => retry when "fail/exceeding the limit" in embedding using cohere model 
 
 class CohereProvider(LLMInterface):
      def __init__(self, api_key: str,
@@ -62,14 +66,19 @@ class CohereProvider(LLMInterface):
           if not response or not response.message.content[0].text:
                self.logger.error("No response from Cohere while generating text")
                return None
-          
+
           return response.message.content[0].text
 
-     def embed_text(self, text: str, document_type: str = None):
+     # مطلوب تعديل السلوك بحيث يتم عم تضمين لدفعة من النصوص بدل من نص فردي باي فردي
+     def embed_text(self, text: Union[str, List[str]], document_type: str = None):
 
           if not self.client:
                self.logger.error("Cohere client not initialized")
                return None
+
+          if isinstance(text, str):
+               text = [text]
+
           if not self.embedding_model_id:
                self.logger.error("Embedding model from Cohere not set")
                return None
@@ -82,19 +91,28 @@ class CohereProvider(LLMInterface):
           # Use passed output_dimension if provided, else use self.embedding_size
           # final_output_dimension = output_dimension if output_dimension is not None else self.embedding_size
 
-          response = self.client.embed(
-               texts = [self.process_text(text=text)],
-               model = self.embedding_model_id,
-               input_type = input_type,
-               output_dimension = self.embedding_size,
-               embedding_types = ["float"],
-          )
+          # Internal function that applies retry logic
+          @retry(wait=wait_exponential(multiplier=1, min=4, max=60), stop=stop_after_attempt(5))
+          def _embed_with_retry():
+               return self.client.embed(
+                    texts = [self.process_text(text=t) for t in text],
+                    model = self.embedding_model_id,
+                    input_type = input_type,
+                    output_dimension = self.embedding_size,
+                    embedding_types = ["float"],
+               )
+
+          try:
+               response = _embed_with_retry()
+          except Exception as e:
+               self.logger.error(f"Failed to get embeddings after retries: {e}")
+               return None
 
           if not response or not response.embeddings or not response.embeddings.float:
                self.logger.error("No response from Cohere embeddings")
                return None
 
-          return response.embeddings.float[0]
+          return response.embeddings.float
 
      def construct_prompt(self, prompt: str, role: str):
           return {

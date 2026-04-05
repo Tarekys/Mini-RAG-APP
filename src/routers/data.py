@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, UploadFile, status
+from fastapi import APIRouter, Depends, UploadFile, status, Request, File
 from fastapi.responses import JSONResponse
 import aiofiles
 import logging
@@ -7,7 +7,7 @@ from helpers.config import get_settings, Settings
 from helpers.dependencies import get_db_session
 from sqlalchemy.ext.asyncio import AsyncSession
 from models import ResponseMessages
-from controllers import DataController, ProcessController
+from controllers import DataController, ProcessController, NLPController
 from .schemes.data import ProcessRequest
 from models.ProjectModel import ProjectModel
 from models.ChunkModel import ChunkModel
@@ -29,7 +29,7 @@ data_router = APIRouter(
 #===========================================
 @data_router.post("/upload/{project_id}")
 async def upload_data(project_id: int,
-                        file: UploadFile,
+                        file: UploadFile = File(...),
                         db_session: AsyncSession = Depends(get_db_session),
                         app_settings: Settings = Depends(get_settings)):
     
@@ -94,7 +94,8 @@ async def upload_data(project_id: int,
 # 2) API Endpoint to Process Data "POST"
 #===========================================
 @data_router.post("/process/{project_id}")
-async def process_data_endpoint(project_id: int,
+async def process_data_endpoint(request: Request,
+                                project_id: int,
                                 process_request: ProcessRequest,
                                 db_session: AsyncSession = Depends(get_db_session)):
 
@@ -107,6 +108,13 @@ async def process_data_endpoint(project_id: int,
     project_model = ProjectModel(db_session=db_session)
 
     project = await project_model.get_or_insert_project(project_id = project_id)
+
+    nlp_controller = NLPController(
+        vectordb_client = request.app.vectordb_client,
+        embedding_client = request.app.embedding_client,
+        generation_client = request.app.generation_client,
+        template_parser = request.app.template_parser
+        )
     
     source_model = DataSourceModel(db_session=db_session)
 
@@ -150,8 +158,16 @@ async def process_data_endpoint(project_id: int,
 
     chunk_model = ChunkModel(db_session=db_session)
 
-    if do_reset ==1:
-        _ = await chunk_model.delete_chunks_by_projectid(project_id = project.project_id)
+    if do_reset == 1:
+        # delete associated vectors collection
+        collection_name = nlp_controller.create_collection_name(project_id=project.project_id)
+
+        _ = await request.app.vectordb_client.delete_collection(collection_name=collection_name)
+
+        # delete associated chunks
+        _ = await chunk_model.delete_chunks_by_projectid(
+            project_id=project.project_id
+        )
 
     for source_id, file_id in project_files_ids.items(): # كدة هيلف على dict
         
